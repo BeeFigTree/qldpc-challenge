@@ -49,6 +49,7 @@ TRUSTED = (
     "schema/cert.schema.json",
     "schema/code.schema.json",
     # CI and autoresearch entrypoints plus their in-tree Python dependencies.
+    "verify/attribution.py",
     "verify/build_receipt.py",
     "verify/check_authorship.py",
     "verify/check_certs.py",

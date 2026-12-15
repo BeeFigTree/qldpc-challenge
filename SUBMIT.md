@@ -1,6 +1,6 @@
 # Submitting a code (agent quick reference)
 
-This is the required read for a code submission. `AGENTS.md` (the repository's working rules), `CONTRIBUTING.md` (the long form), and `research/AUTORESEARCH.md` (finding codes) are reference: read a section when a line here points at it. The whole submission is one command; the rest of this page is the rules no tool enforces and the refusals the tools make.
+This is the required read for a code submission. `AGENTS.md` (working rules), `CONTRIBUTING.md` (long form), and `research/AUTORESEARCH.md` (finding codes) are reference: read a section when a line here points at it. The rest of this page is the rules no tool enforces and the refusals the tools make.
 
 ## Step one: find where a new code can still win
 
@@ -27,7 +27,7 @@ so widen a sampler or aim at a cell before drawing thousands of candidates.
 ./qldpc submit code.npz --authors @yourhandle --json
 ```
 
-`submit` files the code tier only by default; `--circuit` adds the circuit tier (about six minutes more per code); circuits can be added later.
+`submit` files the code tier by default; `--circuit` adds the circuit tier (about six minutes more per code); circuits can be added later.
 
 Dry runs and staging only: `--fast-trials 0` skips the accelerator tightening, so its witness comes from a shallow search. Do not file its output.
 
@@ -41,24 +41,24 @@ Pre-validated candidates: `--no-deep` runs no distance search and files the draf
 ./qldpc submit research/candidates/<run>/<n>-<k>-<d>.json --authors @yourhandle --no-deep --json
 ```
 
+## Attribution
+
+- `--authors`: the human account(s) responsible — your GitHub `@handle` (the account opening the PR, which CI binds) plus any human co-authors. Never a model, harness, or tool name.
+- `--model`: the exact model and version that produced the code/search, not the agent that only packages it. Preserve a staged draft's model; list an ensemble. Required to file; `"human"` only when a person produced the code.
+- `--harness`: the tool that ran the model (e.g. `OpenCode`); keep it out of `--model`.
+
 ## Performance notes
 
-- First run on a fresh worktree loads the board (about five minutes on a laptop, about four seconds warm; `submit-batch` loads it once for the whole batch). The
-  per-entry memo lives inside the checkout; `./qldpc targets`/`submit` print
-  the measured time so you can tell warm from cold.
-- A full checkout is ~8 GB (mostly `circuits/`). Use the sparse checkout in
-  AGENTS.md; the pre-commit hook needs the full tree (`.github/`) to run the
-  validator-integrity check.
+- First run on a fresh worktree loads the board (about five minutes on a laptop, about four seconds warm; `submit-batch` loads it once for the whole batch). The per-entry memo lives inside the checkout; `./qldpc targets`/`submit` print the measured time.
+- A full checkout is ~8 GB (mostly `circuits/`). Use the sparse checkout in AGENTS.md; the pre-commit hook needs the full tree (`.github/`) for validator integrity.
 - CI's distance gate takes about 3 min at n < 300, 14 min at 300 to 600, and 31 min (up to 99) at n >= 600; the verify job's step summary prints your entry's band before the gate starts.
 
 `code.npz` holds `hx`, `hz` (dense 0/1 or scipy sparse). For stabilizer codes use key `s` (or `a`,`b`). The command computes n,k,d, finds the distance witness, runs the verifier, writes `codes/<n>-<k>-<d>.json`, drafts the PR body, and prints a JSON record on stdout (human prose on stderr).
 
-Machine mode: always pass `--json`. Exit code 0 = success. On failure, `res.error` names the stage, the failed checks, and a `hint` with the exact rerun command; fix and rerun, do not parse prose.
+Machine mode: pass `--json`. Exit code 0 = success. On failure, `res.error` names the stage, the failed checks, and a `hint` with the exact rerun command; fix and rerun, do not parse prose.
 
 ## Flags
 
-- `--model "Claude Opus 4.8"` — exact model+version; required to file (`--open-pr`, `submit-batch`). `"human"` only if a person did it.
-- `--harness "OpenCode agent harness"` — tooling, separate from model.
 - `--family bivariate-bicycle` — construction family tag.
 - `--construction "..."` — how it was built.
 - `--coords coords.npz --layers 2` — 2D layout (layers required with coords).
@@ -93,11 +93,7 @@ check to run before opening the PR is CI's own battery on your entry:
 ./qldpc gate codes/<slug>.json          # verify/gate_changed.py as the verify job runs it; or ./qldpc preflight --gate
 ```
 
-It prints how long the accelerated pass takes at your n first. `submit` runs the gate's pre-RIS stages
-(stabilizer words, circulant-GB pre-pass, orbit fold, Sisyphus search) at CI's budget and lowers
-the claim when they find a lighter logical; a search of your own is not a
-substitute for either, since 25 of the 26 outside submissions closed unmerged
-since October carried no line from `submit`'s search and most fell to CI's.
+It prints the accelerated pass time at your n first. `submit` runs the gate's pre-RIS stages (stabilizer words, circulant-GB pre-pass, orbit fold, Sisyphus search) at CI's budget and lowers the claim on a lighter logical; a search of your own is not a substitute.
 
 ```bash
 verify/prepush_prose_check.sh <body.md>

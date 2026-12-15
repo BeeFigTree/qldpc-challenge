@@ -60,3 +60,46 @@ def test_no_tab_without_a_verified_gate(tmp_path):
         index = f.read()
     assert 'data-q="with-gates"' not in index
     assert 'class="tchip gate"' not in index
+
+
+build = load_site_build()
+
+
+def _summary(action):
+    return build.gate_action_summary(*build.gate_action_matrix(action))
+
+
+def test_the_action_summary_names_the_common_logical_cliffords():
+    assert _summary({"X0": ["Z0"], "Z0": ["X0"]}) == "logical H on every logical qubit"
+    assert _summary({"X0": ["Z1"], "X1": ["Z0"], "Z0": ["X1"], "Z1": ["X0"]}) == (
+        "logical H on every logical qubit composed with a permutation of the logical qubits"
+    )
+    assert _summary({"X0": ["Z0", "Z1"], "X1": ["Z1"], "Z0": ["X0"], "Z1": ["X0", "X1"]}) == (
+        "logical H on every logical qubit composed with a logical CNOT circuit"
+    )
+    assert _summary({"X0": ["X0", "Z0"]}) == "logical S on every logical qubit"
+    assert _summary({"X0": ["X0", "Z1"], "X1": ["X1", "Z0"], "X2": ["X2", "Z2"]}) == (
+        "logical S on 1 logical qubit and CZ on 1 pair"
+    )
+    assert _summary({"X0": ["X0", "X0'"], "Z0'": ["Z0", "Z0'"]}) == (
+        "logical CNOT from each logical qubit of one block to its partner in the other"
+    )
+    assert _summary({"X0": ["X1"], "X1": ["X0"], "Z0": ["Z1"], "Z1": ["Z0"]}) == (
+        "permutes the logical qubits (2 qubits moved)"
+    )
+
+
+def test_the_action_matrix_puts_images_in_rows_x_part_first():
+    qubits, rows = build.gate_action_matrix({"X0": ["Z1"], "Z1": ["X0", "Z1"]})
+    assert qubits == [(0, 0), (0, 1)]
+    # rows X0, X1, Z0, Z1; bits X0, X1, Z0, Z1
+    assert rows == [0b1000, 0b0010, 0b0100, 0b1001]
+
+
+def test_a_long_action_is_summarized_and_drawn_not_inlined():
+    k = 30
+    action = {f"X{i}": [f"X{i}"] + [f"Z{j}" for j in range(k) if j != i] for i in range(k)}
+    qubits, rows = build.gate_action_matrix(action)
+    assert build.gate_action_summary(qubits, rows) == f"logical CZ on {k * (k - 1) // 2} pairs"
+    svg = build.gate_action_svg(qubits, rows)
+    assert svg.startswith("<svg") and 'aria-label="logical action matrix, 60 by 60"' in svg
